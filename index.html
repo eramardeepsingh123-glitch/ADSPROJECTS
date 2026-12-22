@@ -3120,7 +3120,10 @@
       return `
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div class="bg-white border border-line p-3 space-y-1.5">
-            <div class="text-[10px] font-mono uppercase text-charcoal-600 px-2 pb-1">Project Files</div>
+          <div class="flex items-center justify-between px-1 pb-2 border-b border-line mb-1">
+  <span class="text-[10px] font-mono uppercase text-charcoal-600">Project Files</span>
+  <button onclick="openNewAdminProjectModal()" class="px-2 py-1 text-[10px] font-semibold bg-accent hover:bg-accent-hover text-white">+ New Project</button>
+</div>
             ${state.projects.map(proj => `
               <button onclick="activeProjectId='${esc(proj.id)}';render();" class="w-full text-left p-2.5 text-xs border transition-colors ${proj.id === p.id ? 'bg-charcoal text-white border-charcoal' : 'bg-white border-line hover:border-charcoal'}">
                 <div class="font-bold truncate">${esc(proj.name)}</div>
@@ -3187,7 +3190,106 @@
         </div>
       `;
     }
+function openNewAdminProjectModal() {
+  openModal(`
+    <form onsubmit="submitNewAdminProject(event)" class="p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-line pb-3">
+        <div>
+          <p class="text-[11px] font-mono uppercase text-accent">Auto Unit ID: ADS-${new Date().getFullYear()}-${String(state.nextUnitSeq || 1).padStart(4,'0')}</p>
+          <h3 class="text-lg font-bold mt-0.5">Create New Project</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-charcoal-600 hover:text-charcoal">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Project Name *</label>
+          <input name="name" required placeholder="e.g. G+2 Residence Design" class="w-full border border-line px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Client Name *</label>
+          <input name="clientName" required placeholder="Client full name" class="w-full border border-line px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Client Email *</label>
+          <input name="clientEmail" type="email" required placeholder="client@example.com" class="w-full border border-line px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Client Phone</label>
+          <input name="phone" placeholder="+91 00000 00000" class="w-full border border-line px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Project Type</label>
+          <select name="projectType" class="w-full border border-line px-3 py-2 bg-white">
+            <option>Residential</option><option>Commercial</option><option>Industrial</option><option>Renovation</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Stage</label>
+          <select name="stage" class="w-full border border-line px-3 py-2 bg-white">
+            <option>Intake</option><option>Concept &amp; 2D</option><option>Working Drawings</option><option>Structural Design</option><option>Site Supervision</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono uppercase text-charcoal-600 mb-1">Deadline</label>
+          <input name="deadline" type="date" class="w-full border border-line px-3 py-2" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-mono uppercase text-charcoal-600 mb-1">Internal Notes</label>
+        <textarea name="notes" rows="2" class="w-full border border-line px-3 py-2 text-xs"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold border border-line">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold bg-accent text-white">Create Project</button>
+      </div>
+    </form>
+  `, 'max-w-lg');
+}
 
+function submitNewAdminProject(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const unitId = generateClientUnitId();
+  const projName = fd.get('name').trim();
+  const clientName = fd.get('clientName').trim();
+  const clientEmail = fd.get('clientEmail').trim();
+  const phone = (fd.get('phone') || '').trim() || '—';
+  const notes = (fd.get('notes') || '').trim();
+
+  const newProj = {
+    id: 'PRJ-' + unitId.slice(-4),
+    orderId: unitId,
+    name: projName,
+    clientName,
+    clientEmail,
+    stage: fd.get('stage'),
+    deadline: fd.get('deadline') || '—',
+    notes,
+    milestones: [
+      { id: 'ms-' + Date.now() + '1', text: 'Project Brief & Site Data', done: true },
+      { id: 'ms-' + Date.now() + '2', text: 'Concept 2D Floor Plan', done: false },
+      { id: 'ms-' + Date.now() + '3', text: 'Structural & Final Drawings', done: false }
+    ],
+    revisions: [],
+    messages: [{ id: 'msg-' + Date.now(), from: 'ADS Projects', text: `Project "${projName}" created (${unitId}).`, date: nowStamp() }]
+  };
+  state.projects.unshift(newProj);
+  state.queries.unshift({
+    id: unitId, type: 'Project', createdAt: todayISO(), clientName, phone, email: clientEmail,
+    projectType: fd.get('projectType'), service: projName, plotSize: '—', location: '—', budget: '—',
+    message: notes || projName, status: 'In Progress', files: []
+  });
+  if (!state.clients.some(c => c.email.toLowerCase() === clientEmail.toLowerCase())) {
+    state.clients.unshift({ id: 'cl-' + Date.now(), unitId, name: clientName, email: clientEmail, phone, projects: 1, createdAt: todayISO() });
+  }
+  ensureDriveFolder(unitId, clientName, clientEmail);
+  activeProjectId = newProj.id;
+  pushAlert(`New Project ${unitId}`, `${projName} created for ${clientName}.`);
+  saveState();
+  closeModal();
+  toast(`Created ${projName} (${unitId})!`, 'success');
+  render();
+}
     function openAddRevisionModal(projectId) {
       openModal(`
         <form onsubmit="submitAddRevision(event,'${esc(projectId)}')" class="p-6 space-y-4">
