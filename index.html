@@ -147,20 +147,15 @@
     </div>
 
     <!-- Mobile Drawer -->
-    <div id="mobile-menu" class="hidden lg:hidden border-t border-line bg-white px-4 py-3 space-y-1 shadow-lg">
-      <div class="grid grid-cols-2 gap-1">
-        <button onclick="navigate('public','home');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Home</button>
-        <button onclick="navigate('public','about');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">About</button>
-        <button onclick="navigate('public','services');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Services</button>
-        <button onclick="navigate('public','portfolio');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Portfolio</button>
-        <button onclick="navigate('public','query');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Client Query</button>
-        <button onclick="navigate('public','order');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Order Service</button>
-        <button onclick="navigate('public','contact');toggleMobileMenu()" class="text-left px-3 py-2 text-sm font-medium hover:bg-paper">Contact</button>
-      </div>
-      <div class="pt-2 mt-2 border-t border-line flex gap-2">
-        <button onclick="navigate('client');toggleMobileMenu()" class="flex-1 py-2 text-xs font-semibold border border-line text-center">Client Area</button>
-        <button onclick="navigate('admin');toggleMobileMenu()" class="flex-1 py-2 text-xs font-semibold bg-charcoal text-white text-center">Admin Dashboard</button>
-      </div>
+    <!-- Mobile Menu Toggle -->
+<div class="flex items-center gap-2 shrink-0">
+  <button onclick="navigate('public','query')" class="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-accent text-white hover:bg-accent-hover transition-colors">
+    Get a Quote
+  </button>
+  <button onclick="toggleMobileMenu()" class="lg:hidden p-2 border border-line text-charcoal hover:bg-paper" aria-label="Toggle Menu">
+    <i data-lucide="menu" class="w-5 h-5"></i>
+  </button>
+</div>
     </div>
   </header>
 
