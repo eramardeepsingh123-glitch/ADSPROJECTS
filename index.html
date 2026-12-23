@@ -1319,24 +1319,46 @@
     // =========================================================================
     // NAVIGATION
     // =========================================================================
-    function navigate(view, section = null) {
-      if (appView === 'admin' && view !== 'admin' && adminAuth) {
-        adminAuth = false;
-        toast('Admin panel auto-locked.', 'info');
-      }
-      appView = view;
-      if (section) publicSection = section;
-      render();
-      if (view === 'public' && section) {
-        if (section === 'home') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }
+    function getHashForRoute(view, section) {
+  if (view === 'client') return '#client';
+  if (view === 'admin') return '#admin';
+  return '#' + (section || 'home');
+}
+
+function parseRouteFromHash(hash) {
+  const clean = String(hash || '').replace(/^#/, '').toLowerCase();
+  if (clean === 'client') return { view: 'client', section: 'home' };
+  if (clean === 'admin') return { view: 'admin', section: 'home' };
+  if (['home','about','services','portfolio','query','order','contact'].includes(clean)) {
+    return { view: 'public', section: clean };
+  }
+  return { view: 'public', section: 'home' };
+}
+
+function navigate(view, section = null, fromHistory = false) {
+  if (appView === 'admin' && view !== 'admin' && adminAuth) {
+    adminAuth = false;
+    toast('Admin panel auto-locked.', 'info');
+  }
+  const nextSection = view === 'public' ? (section || publicSection || 'home') : publicSection;
+  const changed = (appView !== view) || (view === 'public' && publicSection !== nextSection);
+  appView = view;
+  if (section) publicSection = section;
+  if (!fromHistory && changed) {
+    try {
+      history.pushState({ view: appView, section: publicSection }, '', getHashForRoute(appView, publicSection));
+    } catch (e) {}
+  }
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+window.addEventListener('popstate', (e) => {
+  const target = (e.state && e.state.view)
+    ? { view: e.state.view, section: e.state.section || 'home' }
+    : parseRouteFromHash(location.hash);
+  navigate(target.view, target.section, true);
+});
 
     function handleWhatsAppClick() {
       const digits = String(state.settings.whatsappNumber || '').replace(/\D/g, '');
@@ -4569,9 +4591,14 @@
     // =========================================================================
     // BOOT
     // =========================================================================
-    render();
-    startLiveClock();
-    initFirebaseSync();
+    const initRoute = parseRouteFromHash(location.hash);
+appView = initRoute.view;
+publicSection = initRoute.section;
+try { history.replaceState({ view: appView, section: publicSection }, '', getHashForRoute(appView, publicSection)); } catch (e) {}
+render();
+startLiveClock();
+initFirebaseSync();
+
   </script>
 </body>
 </html>
